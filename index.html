@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cofre de Senhas</title>
+
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#183153" />
+</head>
+<body>
+  <!-- LOGIN -->
+  <section id="tela-login" class="tela">
+    <div class="card login-card">
+      <h1>🔐 Cofre de Senhas</h1>
+      <p class="subtitulo">Digite a senha para entrar</p>
+
+      <input
+        type="password"
+        id="senhaMaster"
+        placeholder="Senha"
+        autocomplete="current-password"
+      />
+
+      <button id="btnEntrar">Entrar</button>
+    </div>
+  </section>
+
+  <!-- HOME -->
+  <section id="tela-home" class="tela hidden">
+    <div class="card">
+      <h1>🔐 Cofre de Senhas</h1>
+      <p class="subtitulo">Escolha uma opção</p>
+
+      <div class="botoes-home">
+        <button id="btnIrAdicionar">➕ Adicionar nova senha</button>
+        <button id="btnIrSalvas">📁 Senhas salvas</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADICIONAR -->
+  <section id="tela-adicionar" class="tela hidden">
+    <div class="card">
+      <div class="topo-tela">
+        <h2>➕ Adicionar nova senha</h2>
+      </div>
+
+      <form id="formSenha">
+        <input type="text" id="nome" placeholder="Nome" required />
+        <input type="text" id="loginUser" placeholder="Login" required />
+        <input type="password" id="senha" placeholder="Senha" required />
+
+        <div class="grupo-botoes">
+          <button type="submit">Salvar</button>
+          <button type="button" class="secundario" id="btnVoltarAdd">⬅ Voltar</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- SENHAS SALVAS -->
+  <section id="tela-salvas" class="tela hidden">
+    <div class="card">
+      <div class="topo-tela">
+        <h2>📁 Senhas salvas</h2>
+      </div>
+
+      <input
+        type="text"
+        id="busca"
+        placeholder="🔎 Pesquisar pelo nome..."
+        autocomplete="off"
+      />
+
+      <div id="listaSenhas" class="lista-senhas"></div>
+
+      <div class="grupo-botoes">
+        <button type="button" class="secundario" id="btnVoltarLista">⬅ Voltar</button>
+      </div>
+      <div class="grupo-botoes">
+  <button onclick="exportarBackup()">📦 Exportar backup</button>
+ <input type="file" id="importFile" accept=".json" hidden onchange="importarBackup(event)">
+
+<button onclick="abrirImport()">📥 Importar backup</button>
+
+</div>
+    </div>
+
+  </section>
+
+  
+
+  <script src="app.js"></script>
+</body>
+</html>
