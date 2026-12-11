@@ -1,104 +1,94 @@
-Cofre de Senhas
-Aplicação web local para gerenciamento de senhas, desenvolvida com foco em uso pessoal, navegação simples e armazenamento local no dispositivo.
-> Projeto desenvolvido para um colaborador da empresa, a pedido do próprio colaborador, para **uso pessoal** e individual.
+# Cofre de Senhas (Flutter — Mobile & Web)
+
+Aplicativo pessoal multiplataforma em **Flutter** para gerenciamento offline de credenciais com arquitetura **Zero-Knowledge**, criptografia autenticada **AES-256-GCM**, derivação de chave **PBKDF2-HMAC-SHA256** e endurecimento de segurança para Android, iOS e Web.
+
 ---
-Objetivo
-O sistema foi criado para permitir o cadastro e a consulta de credenciais de forma prática em ambiente local, com interface simples para uso em celular ou computador.
-Funcionalidades principais
-Autenticação por senha de acesso do cofre;
-Cadastro de nova senha com:
-nome;
-login;
-senha;
-Listagem de senhas salvas;
-Busca por nome;
-Visualização de detalhes ao clicar no item salvo;
-Ações por registro:
-ver senha;
-copiar senha;
-excluir senha;
-Exportação de backup;
-Importação de backup para recuperação de dados.
+
+## Arquitetura de Segurança
+
+- **Zero senhas fixas no código:** no primeiro acesso o usuário define sua própria senha-mestra (mínimo 8 caracteres, com medidor de entropia em tempo real). A senha-mestra nunca é gravada em texto claro nem enviada para servidores.
+- **Criptografia autenticada (AEAD):** todo o cofre é cifrado com **AES-256-GCM** e chave derivada via **PBKDF2-HMAC-SHA256** (`120.000` iterações) com **salt aleatório de 128 bits** e **nonce aleatório de 96 bits inédito** a cada gravação. Qualquer adulteração no arquivo armazenado ou no backup é detectada pela tag de autenticação (MAC).
+- **Armazenamento seguro nativo:** utiliza `flutter_secure_storage` (Android Keystore / iOS Keychain / Web Crypto) como camada adicional de defesa em profundidade.
+- **Proteção contra força bruta:** bloqueio temporário progressivo (`30s`, `60s`, `120s`) após 5 tentativas incorretas consecutivas, persistido mesmo após reiniciar o app.
+- **Bloqueio automático e higiene de memória:**
+  - Tranca automaticamente após inatividade configurável (`1`, `2`, `5` ou `10` minutos).
+  - Tranca automaticamente ao minimizar o aplicativo no celular (`AppLifecycleState.paused` / `hidden`).
+  - Ao trancar, sobrescreve os bytes da chave derivada na memória RAM (`wipe()`) e limpa a lista descriptografada.
+- **Limpeza automática da área de transferência:** ao copiar uma senha, a área de transferência é limpa automaticamente após **30 segundos** (caso o conteúdo ainda seja a senha copiada).
+- **Backup 100% criptografado:** exportação e importação sempre em envelope JSON cifrado com **AES-256-GCM** (exige senha para gerar e para restaurar — nunca exporta senhas em texto claro).
+- **Endurecimento Android:**
+  - `FLAG_SECURE` ativo em `MainActivity.kt` (impede capturas de tela e oculta pré-visualização no alternador de apps recentes).
+  - `android:allowBackup="false"` e `android:fullBackupContent="false"` em `AndroidManifest.xml` (impede envio do cofre para backups automáticos na nuvem).
+  - Operação **100% offline** (sem permissão `INTERNET` no manifesto de produção).
+
 ---
-Tecnologias utilizadas
-HTML5 — estrutura da aplicação;
-CSS3 — estilização da interface;
-JavaScript (Vanilla JS) — lógica da aplicação e manipulação do armazenamento local;
-Manifest JSON — base para comportamento de app web instalável;
-Service Worker — estrutura inicial para funcionamento como aplicação web progressiva (PWA), conforme a versão implementada.
+
+## Funcionalidades
+
+- Cadastro, edição, favoritos, categorias (*Geral*, *Trabalho*, *Bancos*, *E-mail*, *Redes Sociais*, *Pessoal*), URL e notas seguras.
+- Busca instantânea e filtros por categoria e favoritos.
+- **Gerador de senhas criptograficamente seguro (`Random.secure()`)** com controle de tamanho (`8–48`), conjuntos de caracteres, remoção de ambíguos (`0, O, l, 1, I`) e cálculo de entropia em bits.
+- **Rotação de senha-mestra:** re-criptografa o cofre inteiro com novo salt e novo nonce.
+
 ---
-Metodologias e abordagens aplicadas
-1. MVP (Minimum Viable Product)
-O projeto foi desenvolvido inicialmente como um MVP, priorizando rapidez na entrega, simplicidade de uso e resolução da necessidade principal do usuário.
-2. Desenvolvimento incremental
-A construção foi feita por etapas, com evolução gradual das funcionalidades:
-estrutura inicial;
-autenticação básica;
-cadastro e consulta de senhas;
-melhoria de usabilidade;
-backup e restauração.
-3. Design centrado no usuário
-A interface foi ajustada com foco em facilidade de uso, especialmente em dispositivos móveis, reduzindo poluição visual e simplificando o fluxo de navegação.
-4. Armazenamento local
-Os dados são armazenados localmente no navegador/dispositivo, evitando dependência de banco de dados externo ou infraestrutura de servidor tradicional.
----
-Estrutura do projeto
-```bash
-.
-├── index.html
-├── style.css
-├── app.js
-├── manifest.json
-└── service-worker.js
+
+## Estrutura do Projeto
+
+```text
+cofre-senhas/
+├── lib/
+│   ├── main.dart                          # Tema Material 3, ciclo de vida e auto-lock
+│   ├── models/
+│   │   ├── credential_entry.dart          # Modelo de credencial e categorias
+│   │   └── encrypted_envelope.dart        # Envelope versionado PBKDF2 + AES-256-GCM
+│   ├── security/
+│   │   ├── password_generator.dart        # CSPRNG (Random.secure) e medidor de entropia
+│   │   └── vault_crypto.dart              # PBKDF2-HMAC-SHA256 + AES-256-GCM + wipe()
+│   ├── services/
+│   │   ├── vault_storage.dart             # Armazenamento seguro + mock em memória para testes
+│   │   └── vault_controller.dart          # Estado, backoff anti-força bruta, auto-lock e backup
+│   └── screens/
+│       ├── auth_screen.dart               # Setup de senha-mestra e desbloqueio
+│       ├── vault_home_screen.dart         # Interface mobile-first do cofre
+│       └── widgets/                       # Editor, Gerador, Backup, Rotação de Chave e Medidor
+├── android/                               # Configuração Android com FLAG_SECURE e allowBackup=false
+├── ios/                                   # Configuração iOS
+├── web/                                   # Configuração Web/PWA
+├── test/
+│   ├── vault_security_test.dart           # Testes de criptografia, tampering, backoff e backup
+│   └── widget_test.dart                   # Teste de fluxo de UI completo
+└── .github/workflows/ci.yml               # CI com analyze, testes e build automático de APK
 ```
+
 ---
-Como executar
-Opção 1 — Navegador no computador
-Abra o arquivo `index.html` em um navegador compatível.
-Opção 2 — Uso no celular com servidor local
-Para melhor compatibilidade em dispositivos móveis, recomenda-se utilizar um servidor HTTP local.
-Fluxo recomendado:
-colocar os arquivos do projeto em uma pasta no dispositivo;
-iniciar um servidor HTTP local;
-abrir o link gerado no navegador;
-utilizar normalmente o cofre.
----
-Fluxo de uso
-Abrir o cofre;
-Informar a senha de acesso;
-Escolher entre:
-Adicionar nova senha;
-Senhas salvas;
-Após adicionar uma nova senha, realizar backup;
-Em caso de necessidade, usar a função de importação para restaurar os dados.
----
-Segurança e observações
-O sistema foi pensado para uso pessoal;
-Os dados ficam armazenados localmente no dispositivo;
-Não há envio automático de informações para serviços externos;
-O usuário deve manter controle sobre o dispositivo utilizado;
-Recomenda-se realizar backup sempre após inclusão ou alteração de dados relevantes.
-Pontos de atenção
-Se os dados do navegador forem limpos, as informações locais podem ser perdidas;
-O backup deve ser guardado com cuidado;
-Esta solução não substitui um gerenciador corporativo de segredos ou credenciais.
----
-Governança de dados e boas práticas
-Mesmo sendo um projeto de uso pessoal, foram considerados princípios importantes de segurança e organização da informação:
-minimização de exposição de dados;
-armazenamento local;
-controle pelo usuário;
-possibilidade de recuperação por backup.
-Observação sobre LGPD
-Este projeto foi desenvolvido para uso pessoal, sem finalidade de tratamento massivo de dados ou disponibilização pública. Ainda assim, foram observadas boas práticas de proteção e redução de exposição de informações sensíveis.
----
-Possíveis evoluções futuras
-criptografia local dos dados;
-troca dinâmica da senha de acesso;
-geração de APK/app instalável;
-melhoria do mecanismo de backup;
-autenticação adicional;
-interface ainda mais otimizada para mobile.
----
-Autor
-Desenvolvido por João Victor Viana Oliveira Silva.
+
+## Como Executar Localmente
+
+### Pré-requisitos
+- Flutter SDK (`stable`, testado em `3.47.9` / Dart `3.13.7`)
+
+### 1. Instalar dependências
+```bash
+flutter pub get
+```
+
+### 2. Executar testes automatizados e análise estática
+```bash
+flutter analyze
+flutter test
+```
+
+### 3. Testar na máquina (Web / Chrome com visualização mobile)
+```bash
+flutter run -d chrome
+```
+*(No Chrome, pressione `F12` → ícone de celular para simular a tela mobile.)*
+
+### 4. Gerar APK para instalar no celular Android
+- **Localmente** (requer Android SDK / Android Studio configurado):
+  ```bash
+  flutter build apk --release
+  ```
+  O instalador será gerado em `build/app/outputs/flutter-apk/app-release.apk`.
+- **Pelo GitHub Actions (sem precisar do Android Studio local):**
+  A cada `git push` na branch `main`, a workflow `Flutter CI & Android APK` compila o APK automaticamente e disponibiliza o artefato **`cofre-senhas-android-apk`** na aba **Actions** do repositório.

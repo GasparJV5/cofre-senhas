@@ -1,9 +1,0 @@
-{
-  "name": "Cofre de Senhas",
-  "short_name": "Cofre",
-  "start_url": "./index.html",
-  "display": "standalone",
-  "background_color": "#0f2027",
-  "theme_color": "#183153",
-  "description": "Cofre de senhas local para uso pessoal"
-}
